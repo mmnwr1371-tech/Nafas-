@@ -4,10 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>نفَس | الهوا عامل إيه؟</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b2e25">
+<link rel="icon" href="IMG-20261231-WA8631.jpg">
 <style>
   body { font-family: Arial, sans-serif; background:#0b2e25; color:#fff; text-align:center; padding:20px; }
-  .logo { font-size:42px; font-weight:bold; color:#d4af37; letter-spacing:2px; }
-  .logo small { display:block; font-size:20px; color:#fff; letter-spacing:0; }
   h1 { font-size:24px; font-weight:normal; }
   select, button { font-size:18px; padding:10px; border-radius:10px; border:none; margin:5px; }
   button { background:#d4af37; color:#0b2e25; font-weight:bold; cursor:pointer; }
@@ -19,7 +20,7 @@
 </head>
 <body>
 
-<div class="logo">🍃 NAFAS<small>نفَس</small></div>
+<img src="IMG-20261231-WA8631.jpg" alt="نفَس | Nafas" style="width:190px; border-radius:24px;">
 <h1>الهوا عامل إيه النهاردة؟</h1>
 
 <select id="city">
@@ -52,6 +53,7 @@
   <option value="31.35,27.24">مطروح (مرسى مطروح)</option>
 </select>
 <button onclick="getAir()">شوف الهوا</button>
+<button onclick="enableNotify()">🔔 فعّل التنبيهات</button>
 
 <div id="card">
   <div id="aqi">--</div>
@@ -68,6 +70,46 @@ function pm25ToAqi(pm) {
     if (pm >= cl && pm <= ch) return Math.round((ih-il)/(ch-cl)*(pm-cl)+il);
   }
   return 500;
+}
+
+let audioCtx = null;
+function beep() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  [880, 660].forEach((f, i) => {
+    const t = audioCtx.currentTime + i * 0.2;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.frequency.value = f;
+    gain.gain.setValueAtTime(0.2, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(t); osc.stop(t + 0.18);
+  });
+}
+
+async function enableNotify() {
+  beep();
+  if (!('Notification' in window)) { alert('المتصفح ده مش بيدعم الإشعارات'); return; }
+  const perm = await Notification.requestPermission();
+  alert(perm === 'granted' ? 'تمام، التنبيهات اشتغلت 🔔' : 'لازم توافق على الإشعارات عشان توصلك');
+  getAir();
+}
+
+async function checkAirAlert(aqi, level, msg) {
+  if (aqi <= 100) return;
+  const cityName = document.getElementById('city').selectedOptions[0].textContent;
+  const key = 'nafasAlert-' + cityName + '-' + new Date().toDateString();
+  if (localStorage.getItem(key)) return;
+  localStorage.setItem(key, '1');
+  beep();
+  if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+  if ('Notification' in window && Notification.permission === 'granted') {
+    const title = 'نفَس 🍃 الهوا في ' + cityName + ': ' + level;
+    const options = { body: msg + ' (AQI = ' + aqi + ')', icon: 'IMG-20261231-WA8631.jpg' };
+    const reg = await navigator.serviceWorker.getRegistration();
+    if (reg) reg.showNotification(title, options);
+    else new Notification(title, options);
+  }
 }
 
 async function getAir() {
@@ -91,16 +133,17 @@ async function getAir() {
     document.getElementById('level').textContent = level;
     document.getElementById('msg').textContent = msg;
     document.getElementById('pm').textContent = `PM2.5 = ${pm} ميكروجرام`;
+    checkAirAlert(aqi, level, msg);
   } catch (e) {
     document.getElementById('level').textContent = 'معرفناش نجيب البيانات، جرّب تاني';
   }
 }
 getAir();
 </script>
-  <script>
+<script>
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./service-worker.js');
   }
-  </script>
+</script>
 </body>
 </html>
