@@ -9,12 +9,11 @@
 <link rel="icon" href="IMG-20261231-WA8631.jpg">
 <style>
   body { font-family: Arial, sans-serif; background:#0b2e25; color:#fff; text-align:center; padding:20px; }
-  h1 { font-size:24px; font-weight:normal; }
-  select, button { font-size:18px; padding:10px; border-radius:10px; border:none; margin:5px; }
+  h1 { font-size:24px; font-weight:normal; margin:10px 0; }
+  select, button { font-size:18px; padding:12px; border-radius:10px; border:none; margin:5px; }
+  select { min-width:220px; font-weight:bold; }
   button { background:#d4af37; color:#0b2e25; font-weight:bold; cursor:pointer; }
-  .primary { background:#2ecc71; color:#0b2e25; }
-  .ghost { background:transparent; color:#d4af37; border:2px solid #d4af37; }
-  #card { max-width:400px; margin:30px auto; padding:30px; border-radius:20px; background:#123f33; border:2px solid #d4af37; }
+  #card { max-width:400px; margin:24px auto; padding:30px; border-radius:20px; background:#123f33; border:2px solid #d4af37; }
   #aqi { font-size:90px; font-weight:bold; margin:10px; }
   #level { font-size:26px; font-weight:bold; }
   #msg { font-size:20px; line-height:1.6; }
@@ -22,10 +21,10 @@
 </head>
 <body>
 
-<img src="IMG-20261231-WA8631.jpg" alt="نفَس | Nafas" style="width:190px; border-radius:24px;">
+<img src="IMG-20261231-WA8631.jpg" alt="نفَس | Nafas" style="width:120px; border-radius:20px;">
 <h1>الهوا عامل إيه النهاردة؟</h1>
 
-<select id="city">
+<select id="city" onchange="getAir()">
   <option value="31.42,31.81">دمياط</option>
   <option value="30.04,31.24">القاهرة</option>
   <option value="30.01,31.21">الجيزة</option>
@@ -54,12 +53,12 @@
   <option value="25.44,30.55">الوادي الجديد (الخارجة)</option>
   <option value="31.35,27.24">مطروح (مرسى مطروح)</option>
 </select>
-<button class="primary" onclick="getAir()">شوف الهوا</button>
-<button class="ghost" onclick="enableNotify()">🔔 فعّل التنبيهات</button>
+<br>
+<button onclick="enableNotify()">🔔 فعّل التنبيهات</button>
 
 <div id="card">
   <div id="aqi">--</div>
-  <div id="level">اختار مدينة ودوس شوف الهوا</div>
+  <div id="level">بنجيب البيانات...</div>
   <p id="msg"></p>
   <small id="pm"></small>
 </div>
@@ -115,7 +114,9 @@ async function checkAirAlert(aqi, level, msg) {
 }
 
 async function getAir() {
-  const [lat, lon] = document.getElementById('city').value.split(',');
+  const cityEl = document.getElementById('city');
+  localStorage.setItem('nafasCity', cityEl.value);
+  const [lat, lon] = cityEl.value.split(',');
   document.getElementById('level').textContent = 'بنجيب البيانات...';
   try {
     const url = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=pm2_5,pm10`;
@@ -140,6 +141,9 @@ async function getAir() {
     document.getElementById('level').textContent = 'معرفناش نجيب البيانات، جرّب تاني';
   }
 }
+
+const savedCity = localStorage.getItem('nafasCity');
+if (savedCity) document.getElementById('city').value = savedCity;
 getAir();
 </script>
 <script>
