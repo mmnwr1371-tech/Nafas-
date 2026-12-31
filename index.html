@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نفَس | الهوا عامل إيه؟</title>
+<style>
+  body { font-family: Arial, sans-serif; background:#0b2e25; color:#fff; text-align:center; padding:20px; }
+  .logo { font-size:42px; font-weight:bold; color:#d4af37; letter-spacing:2px; }
+  .logo small { display:block; font-size:20px; color:#fff; letter-spacing:0; }
+  h1 { font-size:24px; font-weight:normal; }
+  select, button { font-size:18px; padding:10px; border-radius:10px; border:none; margin:5px; }
+  button { background:#d4af37; color:#0b2e25; font-weight:bold; cursor:pointer; }
+  #card { max-width:400px; margin:30px auto; padding:30px; border-radius:20px; background:#123f33; border:2px solid #d4af37; }
+  #aqi { font-size:90px; font-weight:bold; margin:10px; }
+  #level { font-size:26px; font-weight:bold; }
+  #msg { font-size:20px; line-height:1.6; }
+</style>
+</head>
+<body>
+
+<div class="logo">🍃 NAFAS<small>نفَس</small></div>
+<h1>الهوا عامل إيه النهاردة؟</h1>
+
+<select id="city">
+  <option value="31.42,31.81">دمياط</option>
+  <option value="30.04,31.24">القاهرة</option>
+  <option value="30.01,31.21">الجيزة</option>
+  <option value="31.20,29.92">إسكندرية</option>
+  <option value="31.04,31.38">المنصورة</option>
+  <option value="30.79,31.00">طنطا</option>
+  <option value="31.27,32.30">بورسعيد</option>
+  <option value="30.60,32.27">الإسماعيلية</option>
+  <option value="29.97,32.55">السويس</option>
+  <option value="30.59,31.50">الزقازيق</option>
+  <option value="27.18,31.18">أسيوط</option>
+  <option value="25.69,32.64">الأقصر</option>
+  <option value="24.09,32.90">أسوان</option>
+</select>
+<button onclick="getAir()">شوف الهوا</button>
+
+<div id="card">
+  <div id="aqi">--</div>
+  <div id="level">اختار مدينة ودوس شوف الهوا</div>
+  <p id="msg"></p>
+  <small id="pm"></small>
+</div>
+
+<script>
+function pm25ToAqi(pm) {
+  const bp = [[0,12,0,50],[12.1,35.4,51,100],[35.5,55.4,101,150],
+              [55.5,150.4,151,200],[150.5,250.4,201,300],[250.5,500,301,500]];
+  for (let [cl,ch,il,ih] of bp) {
+    if (pm >= cl && pm <= ch) return Math.round((ih-il)/(ch-cl)*(pm-cl)+il);
+  }
+  return 500;
+}
+
+async function getAir() {
+  const [lat, lon] = document.getElementById('city').value.split(',');
+  document.getElementById('level').textContent = 'بنجيب البيانات...';
+  try {
+    const url = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=pm2_5,pm10`;
+    const res = await fetch(url);
+    const data = await res.json();
+    const pm = data.current.pm2_5;
+    const aqi = pm25ToAqi(pm);
+    let level, msg, color;
+    if (aqi <= 50)       { level='كويس';         color='#2ecc71'; msg='الهوا نضيف، انزل واتمشى عادي.'; }
+    else if (aqi <= 100) { level='مقبول';        color='#fdcb6e'; msg='الهوا مقبول، لو عندك حساسية خلي بالك.'; }
+    else if (aqi <= 150) { level='وحش للحساسين'; color='#e17055'; msg='لو عندك ربو أو حساسية، قلل الخروج والمجهود.'; }
+    else if (aqi <= 200) { level='غير صحي';      color='#d63031'; msg='الهوا وحش للكل، قلل الخروج والبس N95 لو نازل.'; }
+    else if (aqi <= 300) { level='غير صحي جداً'; color='#6c5ce7'; msg='متخرجش إلا للضرورة، وخلي العيال وكبار السن في البيت.'; }
+    else                 { level='خطر';          color='#8e1e1e'; msg='خطر على الكل، اقفل الشبابيك ومتخرجش إلا للضرورة القصوى.'; }
+    document.getElementById('aqi').textContent = aqi;
+    document.getElementById('aqi').style.color = color;
+    document.getElementById('level').textContent = level;
+    document.getElementById('msg').textContent = msg;
+    document.getElementById('pm').textContent = `PM2.5 = ${pm} ميكروجرام`;
+  } catch (e) {
+    document.getElementById('level').textContent = 'معرفناش نجيب البيانات، جرّب تاني';
+  }
+}
+getAir();
+</script>
+</body>
+</html>
