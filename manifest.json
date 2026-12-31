@@ -1,0 +1,18 @@
+{
+  "name": "نفَس | Nafas",
+  "short_name": "نفَس",
+  "description": "الهوا عامل إيه النهاردة؟ جودة الهوا في محافظات مصر",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b2e25",
+  "theme_color": "#0b2e25",
+  "icons": [
+    {
+      "src": "IMG-20261231-WA8631.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}
