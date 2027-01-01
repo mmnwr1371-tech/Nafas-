@@ -17,9 +17,13 @@
   #aqi { font-size:90px; font-weight:bold; margin:10px; }
   #level { font-size:26px; font-weight:bold; }
   #msg { font-size:20px; line-height:1.6; }
+  #banner { display:none; max-width:400px; margin:0 auto 16px; padding:12px; border-radius:12px; font-size:16px; font-weight:bold; line-height:1.6; }
+  #updated { display:block; margin-top:14px; opacity:.85; font-size:14px; }
 </style>
 </head>
 <body>
+
+<div id="banner"></div>
 
 <img src="IMG-20261231-WA8631.jpg" alt="نفَس | Nafas" style="width:120px; border-radius:20px;">
 <h1>الهوا عامل إيه النهاردة؟</h1>
@@ -61,6 +65,7 @@
   <div id="level">بنجيب البيانات...</div>
   <p id="msg"></p>
   <small id="pm"></small>
+  <small id="updated"></small>
 </div>
 
 <script>
@@ -113,34 +118,78 @@ async function checkAirAlert(aqi, level, msg) {
   }
 }
 
+function showBanner(text, bg) {
+  const b = document.getElementById('banner');
+  if (!text) { b.style.display = 'none'; return; }
+  b.textContent = text;
+  b.style.background = bg;
+  b.style.display = 'block';
+}
+
+function timeText(ts) {
+  return new Date(ts).toLocaleString('ar-EG', { hour:'numeric', minute:'2-digit', day:'numeric', month:'numeric' });
+}
+
+function render(pm, ts, offline) {
+  const aqi = pm25ToAqi(pm);
+  let level, msg, color;
+  if (aqi <= 50)       { level='كويس';         color='#2ecc71'; msg='الهوا نضيف، انزل واتمشى عادي.'; }
+  else if (aqi <= 100) { level='مقبول';        color='#fdcb6e'; msg='الهوا مقبول، لو عندك حساسية خلي بالك.'; }
+  else if (aqi <= 150) { level='وحش للحساسين'; color='#e17055'; msg='لو عندك ربو أو حساسية، قلل الخروج والمجهود.'; }
+  else if (aqi <= 200) { level='غير صحي';      color='#d63031'; msg='الهوا وحش للكل، قلل الخروج والبس N95 لو نازل.'; }
+  else if (aqi <= 300) { level='غير صحي جداً'; color='#6c5ce7'; msg='متخرجش إلا للضرورة، وخلي العيال وكبار السن في البيت.'; }
+  else                 { level='خطر';          color='#8e1e1e'; msg='خطر على الكل، اقفل الشبابيك ومتخرجش إلا للضرورة القصوى.'; }
+  document.getElementById('aqi').textContent = aqi;
+  document.getElementById('aqi').style.color = color;
+  document.getElementById('level').textContent = level;
+  document.getElementById('msg').textContent = msg;
+  document.getElementById('pm').textContent = `PM2.5 = ${pm} ميكروجرام`;
+  document.getElementById('updated').textContent = 'آخر تحديث: ' + timeText(ts);
+
+  const ageHours = (Date.now() - ts) / 3600000;
+  if (offline && ageHours >= 3) {
+    showBanner('⚠️ إنت أوفلاين والبيانات دي قديمة من ' + timeText(ts) + '، شغّل النت عشان تحدث', '#d63031');
+  } else if (offline) {
+    showBanner('📴 إنت أوفلاين، دي آخر بيانات اتحملت الساعة ' + timeText(ts), '#b7791f');
+  } else {
+    showBanner(null);
+  }
+  return { aqi, level, msg };
+}
+
 async function getAir() {
   const cityEl = document.getElementById('city');
   localStorage.setItem('nafasCity', cityEl.value);
   const [lat, lon] = cityEl.value.split(',');
-  document.getElementById('level').textContent = 'بنجيب البيانات...';
+  const cacheKey = 'nafasData-' + cityEl.value;
   try {
     const url = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=pm2_5,pm10`;
     const res = await fetch(url);
+    if (!res.ok) throw new Error('bad response');
     const data = await res.json();
     const pm = data.current.pm2_5;
-    const aqi = pm25ToAqi(pm);
-    let level, msg, color;
-    if (aqi <= 50)       { level='كويس';         color='#2ecc71'; msg='الهوا نضيف، انزل واتمشى عادي.'; }
-    else if (aqi <= 100) { level='مقبول';        color='#fdcb6e'; msg='الهوا مقبول، لو عندك حساسية خلي بالك.'; }
-    else if (aqi <= 150) { level='وحش للحساسين'; color='#e17055'; msg='لو عندك ربو أو حساسية، قلل الخروج والمجهود.'; }
-    else if (aqi <= 200) { level='غير صحي';      color='#d63031'; msg='الهوا وحش للكل، قلل الخروج والبس N95 لو نازل.'; }
-    else if (aqi <= 300) { level='غير صحي جداً'; color='#6c5ce7'; msg='متخرجش إلا للضرورة، وخلي العيال وكبار السن في البيت.'; }
-    else                 { level='خطر';          color='#8e1e1e'; msg='خطر على الكل، اقفل الشبابيك ومتخرجش إلا للضرورة القصوى.'; }
-    document.getElementById('aqi').textContent = aqi;
-    document.getElementById('aqi').style.color = color;
-    document.getElementById('level').textContent = level;
-    document.getElementById('msg').textContent = msg;
-    document.getElementById('pm').textContent = `PM2.5 = ${pm} ميكروجرام`;
-    checkAirAlert(aqi, level, msg);
+    const ts = Date.now();
+    localStorage.setItem(cacheKey, JSON.stringify({ pm, ts }));
+    const r = render(pm, ts, false);
+    checkAirAlert(r.aqi, r.level, r.msg);
   } catch (e) {
-    document.getElementById('level').textContent = 'معرفناش نجيب البيانات، جرّب تاني';
+    const saved = localStorage.getItem(cacheKey);
+    if (saved) {
+      const { pm, ts } = JSON.parse(saved);
+      render(pm, ts, true);
+    } else {
+      showBanner('📴 إنت أوفلاين ولسه مفيش بيانات متخزنة للمحافظة دي، شغّل النت مرة واحدة', '#d63031');
+      document.getElementById('level').textContent = 'مفيش بيانات لسه';
+    }
   }
 }
+
+window.addEventListener('offline', getAir);
+window.addEventListener('online', async () => {
+  await getAir();
+  showBanner('✅ النت رجع وتم تحديث البيانات', '#1e7d4f');
+  setTimeout(() => showBanner(null), 3000);
+});
 
 const savedCity = localStorage.getItem('nafasCity');
 if (savedCity) document.getElementById('city').value = savedCity;
