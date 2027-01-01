@@ -179,7 +179,12 @@ async function getAir() {
       render(pm, ts, true);
     } else {
       showBanner('📴 إنت أوفلاين ولسه مفيش بيانات متخزنة للمحافظة دي، شغّل النت مرة واحدة', '#d63031');
+      document.getElementById('aqi').textContent = '--';
+      document.getElementById('aqi').style.color = '#fff';
       document.getElementById('level').textContent = 'مفيش بيانات لسه';
+      document.getElementById('msg').textContent = 'شغّل النت مرة واحدة عشان بيانات المحافظة دي تتخزن.';
+      document.getElementById('pm').textContent = '';
+      document.getElementById('updated').textContent = '';
     }
   }
 }
