@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nafas-v2';
+const CACHE_NAME = 'nafas-v3';
 const STATIC_FILES = ['./', './index.html', './manifest.json', './IMG-20261231-WA8631.jpg'];
 
 self.addEventListener('install', (event) => {
@@ -20,17 +20,9 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // بيانات الهوا: من النت الأول، ولو مفيش نت آخر نسخة متخزنة
+  // بيانات الهوا: سيبها تعدي على طول من غير تخزين هنا،
+  // عشان لو مفيش نت الطلب يفشل والتطبيق يعرض آخر بيانات بوقتها الحقيقي
   if (url.hostname.includes('open-meteo.com')) {
-    event.respondWith(
-      fetch(event.request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-          return response;
-        })
-        .catch(() => caches.match(event.request))
-    );
     return;
   }
 
@@ -39,8 +31,10 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(event.request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
+          }
           return response;
         })
         .catch(() => caches.match('./index.html'))
